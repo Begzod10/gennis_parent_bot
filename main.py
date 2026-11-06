@@ -95,6 +95,7 @@ async def webhook_handler(request: web.Request) -> web.Response:
     )
     try:
         update = Update.model_validate(update_data)
+        logger.info("Update %s type=%s", update.update_id, update.event_type)
         await dp.feed_update(bot, update)
     except Exception:
         logger.exception("Error processing update_id=%s", update_data.get("update_id"))

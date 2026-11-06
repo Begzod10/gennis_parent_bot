@@ -1,5 +1,35 @@
 TEXTS = {
     "uz": {
+        # ── group chats ──
+        "grp_intro": (
+            "👋 Salom! Men <b>Gennis Parent Bot</b>man.\n\n"
+            "Bu guruhga bog'langan o'quvchilarning natijalarini yuboraman: har kuni soat <b>20:00</b> da "
+            "bitta umumiy xabar, yakshanba kuni haftalik reyting.\n\n"
+            "<b>Guruh adminlari uchun:</b>\n"
+            "/qosh <i>ism</i> — o'quvchini guruhga bog'lash (bittalab)\n"
+            "/ochir — o'quvchini ro'yxatdan chiqarish\n"
+            "/til — guruh tilini o'zgartirish\n\n"
+            "<b>Hamma uchun:</b>\n"
+            "/royxat — bog'langan o'quvchilar"
+        ),
+        "grp_admin_only": "🔒 Bu buyruq faqat guruh adminlari uchun.",
+        "grp_admin_check_failed": "⚠️ Admin ekanligingizni tekshirib bo'lmadi. Keyinroq urinib ko'ring.",
+        "grp_add_usage": "✍️ Ism yozing, masalan: <code>/qosh Ali Valiyev</code>",
+        "grp_found": "✅ <b>{n}</b> ta o'quvchi topildi. Guruhga bog'lash uchun tanlang 👇",
+        "grp_linked": "✅ <b>{name}</b> guruhga bog'landi. Natijalar har kuni 20:00 da shu yerga keladi.",
+        "grp_already": "ℹ️ <b>{name}</b> allaqachon bog'langan.",
+        "grp_list_title": "📋 Bog'langan o'quvchilar ({n} ta):\n",
+        "grp_list_empty": "📭 Hali o'quvchi bog'lanmagan.\nQo'shish: <code>/qosh Ali Valiyev</code>",
+        "grp_ask_remove": "🗑 Qaysi o'quvchini ro'yxatdan chiqaramiz?",
+        "grp_removed": "✅ <b>{name}</b> ro'yxatdan chiqarildi.",
+        "grp_lang_set": "🌐 Guruh tili: O'zbek",
+        "grp_daily_header": "🌙 <b>Kunlik hisobot</b> — {date}\n━━━━━━━━━━━━━━━━━━━\n",
+        "grp_student_line": (
+            "👤 <b>{name}</b>\n"
+            "   🏆 {total} ball (#{rank})  •  📖 {lessons} ta dars  •  ✏️ {correct}/{ex_total} mashq\n"
+            "   ⭐ Haftalik: <b>{wpts}</b> ball (#{wrank})\n"
+        ),
+        "grp_student_missing": "⚠️ <b>{name}</b> — ma'lumot olinmadi\n",
         "welcome": (
             "👋 Salom! <b>Gennis Parent Bot</b>ga xush kelibsiz!\n\n"
             "Bu bot orqali farzandingizning o'qish natijalarini\n"
@@ -86,6 +116,36 @@ TEXTS = {
         "gs_daily_session_line": "  • <i>{title}</i> — #{rank}/{total}, {pts} ball\n",
     },
     "ru": {
+        # ── group chats ──
+        "grp_intro": (
+            "👋 Привет! Я <b>Gennis Parent Bot</b>.\n\n"
+            "Присылаю в эту группу результаты привязанных учеников: каждый день в <b>20:00</b> одним "
+            "общим сообщением, а в воскресенье — недельный рейтинг.\n\n"
+            "<b>Для администраторов группы:</b>\n"
+            "/qosh <i>имя</i> — привязать ученика к группе (по одному)\n"
+            "/ochir — убрать ученика из списка\n"
+            "/til — сменить язык группы\n\n"
+            "<b>Для всех:</b>\n"
+            "/royxat — привязанные ученики"
+        ),
+        "grp_admin_only": "🔒 Эта команда только для администраторов группы.",
+        "grp_admin_check_failed": "⚠️ Не удалось проверить, что вы администратор. Попробуйте позже.",
+        "grp_add_usage": "✍️ Укажите имя, например: <code>/qosh Али Валиев</code>",
+        "grp_found": "✅ Найдено учеников: <b>{n}</b>. Выберите, кого привязать к группе 👇",
+        "grp_linked": "✅ <b>{name}</b> привязан к группе. Результаты будут приходить сюда каждый день в 20:00.",
+        "grp_already": "ℹ️ <b>{name}</b> уже привязан.",
+        "grp_list_title": "📋 Привязанные ученики ({n}):\n",
+        "grp_list_empty": "📭 Пока никто не привязан.\nДобавить: <code>/qosh Али Валиев</code>",
+        "grp_ask_remove": "🗑 Кого убрать из списка?",
+        "grp_removed": "✅ <b>{name}</b> убран из списка.",
+        "grp_lang_set": "🌐 Язык группы: Русский",
+        "grp_daily_header": "🌙 <b>Ежедневный отчёт</b> — {date}\n━━━━━━━━━━━━━━━━━━━\n",
+        "grp_student_line": (
+            "👤 <b>{name}</b>\n"
+            "   🏆 {total} баллов (#{rank})  •  📖 {lessons} уроков  •  ✏️ {correct}/{ex_total} упражнений\n"
+            "   ⭐ За неделю: <b>{wpts}</b> баллов (#{wrank})\n"
+        ),
+        "grp_student_missing": "⚠️ <b>{name}</b> — данные не получены\n",
         "welcome": (
             "👋 Привет! Добро пожаловать в <b>Gennis Parent Bot</b>!\n\n"
             "Этот бот будет автоматически отправлять вам\n"

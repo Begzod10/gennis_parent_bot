@@ -14,6 +14,7 @@ from aiogram.methods.base import TelegramMethod
 from aiogram.types import Update
 
 from app.config import BOT_TOKEN
+from app.handlers.group import router as group_router
 from app.handlers.start import router as start_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -76,6 +77,7 @@ def _method_to_dict(method: TelegramMethod) -> dict:
 
 storage = RedisStorage.from_url("redis://localhost:6379/3")
 dp = Dispatcher(storage=storage)
+dp.include_router(group_router)
 dp.include_router(start_router)
 
 

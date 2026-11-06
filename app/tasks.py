@@ -9,6 +9,9 @@ from app.db import CelerySession
 from app.i18n import t
 from app.models import ParentSubscription, UserSettings
 from app.handlers.start import format_stats, format_weekly_report, format_weekly_rankings
+from app import tech_api
+from app.group_report import format_group_daily
+from app.group_store import is_group_chat_id
 
 
 def _tech_api_root() -> str:
@@ -84,9 +87,11 @@ def send_daily_reports(self):
         logger.error("DB error loading subscriptions: %s", exc)
         raise self.retry(exc=exc, countdown=60)
 
-    logger.info("Sending daily reports to %d subscriptions", len(subs_snapshot))
+    private_subs = [s for s in subs_snapshot if not is_group_chat_id(s["telegram_id"])]
+    group_subs = [s for s in subs_snapshot if is_group_chat_id(s["telegram_id"])]
+    logger.info("Sending daily reports to %d subscriptions (+%d group links)", len(private_subs), len(group_subs))
 
-    for sub in subs_snapshot:
+    for sub in private_subs:
         lang = sub["lang"]
         try:
             resp = requests.get(
@@ -110,6 +115,12 @@ def send_daily_reports(self):
 
         time.sleep(0.05)  # avoid Telegram rate limit (20 msg/sec)
 
+    # Groups get ONE combined message per group (all linked students), not one per student.
+    try:
+        _send_group_daily_reports(bot, group_subs)
+    except Exception as exc:
+        logger.error("Group daily reports failed: %s", exc)
+
     # Piggyback the daily rollup of today's completed game sessions —
     # keeps the parents' evening rhythm intact instead of a second
     # separate message. Failure here doesn't block the main daily send.
@@ -117,6 +128,34 @@ def send_daily_reports(self):
         _append_todays_game_sessions(bot, subs_snapshot)
     except Exception as exc:
         logger.error("Daily games rollup failed: %s", exc)
+
+
+def _send_group_daily_reports(bot, group_subs: list[dict]) -> None:
+    """One message per Telegram group listing every linked student (split only if Telegram's size limit
+    forces it). A student whose stats could not be fetched is still named, so nobody silently vanishes."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    by_chat: dict[int, dict] = {}
+    for sub in group_subs:
+        by_chat.setdefault(sub["telegram_id"], {"lang": sub["lang"], "students": []})["students"].append(sub)
+    date_str = datetime.now(ZoneInfo("Asia/Tashkent")).strftime("%d.%m.%Y")
+
+    for chat_id, info in by_chat.items():
+        stats, missing = [], []
+        for student in info["students"]:
+            data = tech_api.fetch_stats(student["student_platform_id"])
+            if data:
+                stats.append(data)
+            else:
+                missing.append(student["student_name"])
+        for text in format_group_daily(info["lang"], stats, date_str, missing):
+            try:
+                bot.send_message(chat_id, text, parse_mode="HTML")
+                logger.info("Sent group daily report to chat_id=%s (%d students)", chat_id, len(info["students"]))
+            except Exception as e:
+                logger.error("Failed to send group daily report to %s: %s", chat_id, e)
+            time.sleep(0.05)
 
 
 def _append_todays_game_sessions(bot, subs_snapshot: list[dict]) -> None:

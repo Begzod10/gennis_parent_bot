@@ -1,11 +1,10 @@
 import logging
-import requests
 
 from aiogram import Router, F, types
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 
-from app.config import TECH_API
+from app import tech_api
 from app.db import SessionLocal
 from app.i18n import t
 from app.models import ParentSubscription, UserSettings
@@ -14,6 +13,8 @@ from app.states import Form
 
 logger = logging.getLogger(__name__)
 router = Router()
+# Group chats have their own router (app/handlers/group.py); the private menus must never react there.
+router.message.filter(F.chat.type == "private")
 
 _BACK_TEXTS = ("⬅️ Ortga", "⬅️ Назад")
 _UNSUB_TEXTS = ("❌ Obunani bekor qilish", "❌ Отменить подписку")
@@ -100,9 +101,7 @@ async def handle_name_search(message: types.Message, state: FSMContext) -> None:
         return
 
     try:
-        resp = requests.get(f"{TECH_API}/search-student", params={"q": text}, timeout=10)
-        resp.raise_for_status()
-        students = resp.json()
+        students = tech_api.search_students(text)   # sends X-Internal-Secret (required since 2026-09-14)
     except Exception as e:
         logger.error("Search error: %s", e)
         await state.clear()
@@ -533,16 +532,7 @@ def format_weekly_rankings(rankings: dict, my_student_ids: list, lang: str) -> s
 
 
 def _fetch_stats(student_id: int) -> dict | None:
-    for attempt in range(2):
-        try:
-            resp = requests.get(f"{TECH_API}/student-stats/{student_id}", timeout=10)
-            resp.raise_for_status()
-            return resp.json()
-        except Exception as e:
-            logger.warning("Stats fetch attempt %d failed for %s: %s", attempt + 1, student_id, e)
-            if attempt == 0:
-                import time as _time; _time.sleep(1)
-    return None
+    return tech_api.fetch_stats(student_id)
 
 
 def _format_today(data: dict, lang: str) -> str:

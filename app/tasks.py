@@ -91,6 +91,7 @@ def send_daily_reports(self):
         try:
             resp = requests.get(
                 f"{TECH_API}/student-stats/{sub['student_platform_id']}",
+                headers={"X-Internal-Secret": INTERNAL_SECRET},   # /bot/* needs it since 2026-09-14 (tech 2ad124ee)
                 timeout=10,
             )
             resp.raise_for_status()

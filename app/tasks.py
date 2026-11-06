@@ -11,7 +11,6 @@ from app.models import ParentSubscription, UserSettings
 from app.handlers.start import format_stats, format_weekly_report, format_weekly_rankings
 from app import tech_api
 from app.group_report import format_group_daily
-from app.group_store import is_group_chat_id
 
 
 def _tech_api_root() -> str:
@@ -87,9 +86,10 @@ def send_daily_reports(self):
         logger.error("DB error loading subscriptions: %s", exc)
         raise self.retry(exc=exc, countdown=60)
 
-    private_subs = [s for s in subs_snapshot if not is_group_chat_id(s["telegram_id"])]
-    group_subs = [s for s in subs_snapshot if is_group_chat_id(s["telegram_id"])]
-    logger.info("Sending daily reports to %d subscriptions (+%d group links)", len(private_subs), len(group_subs))
+    # Parents only (positive chat ids). Groups are linked on the platform and reported below; any leftover
+    # negative-id rows from the retired /qosh command are ignored here.
+    private_subs = [s for s in subs_snapshot if s["telegram_id"] > 0]
+    logger.info("Sending daily reports to %d subscriptions", len(private_subs))
 
     for sub in private_subs:
         lang = sub["lang"]
@@ -111,13 +111,18 @@ def send_daily_reports(self):
             bot.send_message(sub["telegram_id"], text, parse_mode="HTML")
             logger.info("Sent report to telegram_id=%s", sub["telegram_id"])
         except Exception as e:
-            logger.error("Failed to send to %s: %s", sub["telegram_id"], e)
+            logger.error("Failed to send to %s: %s", sub["telegram_id"], type(e).__name__)
 
         time.sleep(0.05)  # avoid Telegram rate limit (20 msg/sec)
 
-    # Groups get ONE combined message per group (all linked students), not one per student.
+    # Groups: the platform owns which chats are linked and which students each reports on.
+    # Unreachable platform -> skip the groups (parents above were already served).
     try:
-        _send_group_daily_reports(bot, group_subs)
+        chats = tech_api.fetch_chats()
+        if chats is None:
+            logger.error("Group daily reports skipped: platform did not answer")
+        else:
+            _send_group_daily_reports(bot, chats)
     except Exception as exc:
         logger.error("Group daily reports failed: %s", exc)
 
@@ -130,31 +135,40 @@ def send_daily_reports(self):
         logger.error("Daily games rollup failed: %s", exc)
 
 
-def _send_group_daily_reports(bot, group_subs: list[dict]) -> None:
-    """One message per Telegram group listing every linked student (split only if Telegram's size limit
-    forces it). A student whose stats could not be fetched is still named, so nobody silently vanishes."""
+def _send_group_daily_reports(bot, chats: list[dict]) -> None:
+    """One combined message per Telegram group about the students its teacher selected on the platform (split
+    only if Telegram's size limit forces it). A chat with no selected students gets nothing. A student whose
+    stats could not be fetched is still named, so nobody silently vanishes."""
     from datetime import datetime
     from zoneinfo import ZoneInfo
 
-    by_chat: dict[int, dict] = {}
-    for sub in group_subs:
-        by_chat.setdefault(sub["telegram_id"], {"lang": sub["lang"], "students": []})["students"].append(sub)
+    if not chats:
+        return
+    with CelerySession() as db:
+        lang_map = {
+            u.telegram_id: u.lang
+            for u in db.query(UserSettings).filter(
+                UserSettings.telegram_id.in_([c["chat_id"] for c in chats])).all()
+        }
     date_str = datetime.now(ZoneInfo("Asia/Tashkent")).strftime("%d.%m.%Y")
 
-    for chat_id, info in by_chat.items():
+    for chat in chats:
+        if not chat["students"]:
+            continue
         stats, missing = [], []
-        for student in info["students"]:
-            data = tech_api.fetch_stats(student["student_platform_id"])
+        for student in chat["students"]:
+            data = tech_api.fetch_stats(student["id"])
             if data:
                 stats.append(data)
             else:
-                missing.append(student["student_name"])
-        for text in format_group_daily(info["lang"], stats, date_str, missing):
+                missing.append(student["name"])
+        lang = lang_map.get(chat["chat_id"], "uz")
+        for text in format_group_daily(lang, stats, date_str, missing):
             try:
-                bot.send_message(chat_id, text, parse_mode="HTML")
-                logger.info("Sent group daily report to chat_id=%s (%d students)", chat_id, len(info["students"]))
+                bot.send_message(chat["chat_id"], text, parse_mode="HTML")
+                logger.info("Sent group daily report to chat_id=%s (%d students)", chat["chat_id"], len(chat["students"]))
             except Exception as e:
-                logger.error("Failed to send group daily report to %s: %s", chat_id, e)
+                logger.error("Failed to send group daily report to %s: %s", chat["chat_id"], type(e).__name__)
             time.sleep(0.05)
 
 
@@ -166,6 +180,7 @@ def _append_todays_game_sessions(bot, subs_snapshot: list[dict]) -> None:
     they can see the day at a glance. If a parent has multiple children
     who played in the same session, each child gets their own row.
     """
+    subs_snapshot = [s for s in subs_snapshot if s["telegram_id"] > 0]   # parents only, never groups
     if not subs_snapshot:
         return
     api_root = _tech_api_root()
@@ -235,7 +250,7 @@ def _append_todays_game_sessions(bot, subs_snapshot: list[dict]) -> None:
                         telegram_id, len(lines_by_child),
                         sum(len(v) for v in lines_by_child.values()))
         except Exception as exc:
-            logger.error("Failed to send daily games digest to %s: %s", telegram_id, exc)
+            logger.error("Failed to send daily games digest to %s: %s", telegram_id, type(exc).__name__)
         time.sleep(0.05)
 
 
@@ -267,6 +282,7 @@ def send_game_session_report(self, session_id: int):
                 db.query(ParentSubscription)
                 .filter(
                     ParentSubscription.is_active == True,  # noqa: E712
+                    ParentSubscription.telegram_id > 0,    # parents only; groups get the platform daily report
                     ParentSubscription.student_platform_id.in_(participant_ids),
                 )
                 .all()
@@ -306,7 +322,7 @@ def send_game_session_report(self, session_id: int):
         try:
             bot.send_message(telegram_id, text, parse_mode="HTML")
         except Exception as exc:
-            logger.error("Send failed to %s: %s", telegram_id, exc)
+            logger.error("Send failed to %s: %s", telegram_id, type(exc).__name__)
         time.sleep(0.05)
 
 
@@ -317,7 +333,8 @@ def send_weekly_reports(self):
     # Load all active subscriptions grouped by parent telegram_id
     try:
         with CelerySession() as db:
-            subscriptions = db.query(ParentSubscription).filter_by(is_active=True).all()
+            subscriptions = db.query(ParentSubscription).filter(
+                ParentSubscription.is_active.is_(True), ParentSubscription.telegram_id > 0).all()   # parents only
             lang_map = {
                 u.telegram_id: u.lang
                 for u in db.query(UserSettings).all()
@@ -370,5 +387,5 @@ def send_weekly_reports(self):
             bot.send_message(telegram_id, text, parse_mode="HTML")
             logger.info("Sent weekly ranking to telegram_id=%s", telegram_id)
         except Exception as e:
-            logger.error("Failed to send weekly ranking to %s: %s", telegram_id, e)
+            logger.error("Failed to send weekly ranking to %s: %s", telegram_id, type(e).__name__)
         time.sleep(0.05)

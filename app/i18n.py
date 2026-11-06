@@ -3,25 +3,25 @@ TEXTS = {
         # ── group chats ──
         "grp_intro": (
             "👋 Salom! Men <b>Gennis Parent Bot</b>man.\n\n"
-            "Bu guruhga bog'langan o'quvchilarning natijalarini yuboraman: har kuni soat <b>20:00</b> da "
-            "bitta umumiy xabar, yakshanba kuni haftalik reyting.\n\n"
-            "<b>Guruh adminlari uchun:</b>\n"
-            "/qosh <i>ism</i> — o'quvchini guruhga bog'lash (bittalab)\n"
-            "/ochir — o'quvchini ro'yxatdan chiqarish\n"
-            "/til — guruh tilini o'zgartirish\n\n"
-            "<b>Hamma uchun:</b>\n"
-            "/royxat — bog'langan o'quvchilar"
+            "Bu guruhni platformadagi o'qituvchi ulaydi: platformada <b>«Telegram bot»</b> bo'limida "
+            "«Guruh qo'shish» ni bosing va havola orqali meni shu guruhga qo'shing. Qaysi o'quvchilarning "
+            "natijasi yuborilishini ham o'sha yerda tanlaysiz. Natijalar har kuni soat <b>20:00</b> da "
+            "bitta umumiy xabar bo'lib keladi.\n\n"
+            "/royxat — bu guruhga ulangan o'quvchilar\n"
+            "/til — guruh tilini o'zgartirish (faqat adminlar)"
         ),
         "grp_admin_only": "🔒 Bu buyruq faqat guruh adminlari uchun.",
         "grp_admin_check_failed": "⚠️ Admin ekanligingizni tekshirib bo'lmadi. Keyinroq urinib ko'ring.",
-        "grp_add_usage": "✍️ Ism yozing, masalan: <code>/qosh Ali Valiyev</code>",
-        "grp_found": "✅ <b>{n}</b> ta o'quvchi topildi. Guruhga bog'lash uchun tanlang 👇",
-        "grp_linked": "✅ <b>{name}</b> guruhga bog'landi. Natijalar har kuni 20:00 da shu yerga keladi.",
-        "grp_already": "ℹ️ <b>{name}</b> allaqachon bog'langan.",
-        "grp_list_title": "📋 Bog'langan o'quvchilar ({n} ta):\n",
-        "grp_list_empty": "📭 Hali o'quvchi bog'lanmagan.\nQo'shish: <code>/qosh Ali Valiyev</code>",
-        "grp_ask_remove": "🗑 Qaysi o'quvchini ro'yxatdan chiqaramiz?",
-        "grp_removed": "✅ <b>{name}</b> ro'yxatdan chiqarildi.",
+        "grp_linked": (
+            "✅ Guruh <b>{teacher}</b> uchun ulandi.\n"
+            "O'quvchilarni platformada «Telegram bot» bo'limida tanlang. Natijalar har kuni 20:00 da shu yerga keladi."
+        ),
+        "grp_link_invalid": "⚠️ Havola eskirgan yoki allaqachon ishlatilgan. Platformada «Guruh qo'shish» orqali yangisini oling.",
+        "grp_link_taken": "⚠️ Bu guruh boshqa o'qituvchiga ulangan.",
+        "grp_unavailable": "⚠️ Platforma vaqtincha javob bermayapti. Keyinroq urinib ko'ring.",
+        "grp_not_linked": "📭 Bu guruh hali platformadan ulanmagan.\nPlatformada «Telegram bot» bo'limida «Guruh qo'shish» ni bosing.",
+        "grp_list_title": "📋 <b>{title}</b>: {n} ta o'quvchi\n",
+        "grp_list_empty": "📭 Hech qaysi o'quvchi tanlanmagan.\nPlatformada «Telegram bot» bo'limida tanlang.",
         "grp_lang_set": "🌐 Guruh tili: O'zbek",
         "grp_daily_header": "🌙 <b>Kunlik hisobot</b> — {date}\n━━━━━━━━━━━━━━━━━━━\n",
         "grp_student_line": (
@@ -119,25 +119,24 @@ TEXTS = {
         # ── group chats ──
         "grp_intro": (
             "👋 Привет! Я <b>Gennis Parent Bot</b>.\n\n"
-            "Присылаю в эту группу результаты привязанных учеников: каждый день в <b>20:00</b> одним "
-            "общим сообщением, а в воскресенье — недельный рейтинг.\n\n"
-            "<b>Для администраторов группы:</b>\n"
-            "/qosh <i>имя</i> — привязать ученика к группе (по одному)\n"
-            "/ochir — убрать ученика из списка\n"
-            "/til — сменить язык группы\n\n"
-            "<b>Для всех:</b>\n"
-            "/royxat — привязанные ученики"
+            "Группу подключает учитель на платформе: в разделе <b>«Telegram бот»</b> нажмите "
+            "«Добавить группу» и добавьте меня в эту группу по ссылке. Какие ученики попадут в отчёт, "
+            "учитель выбирает там же. Результаты приходят каждый день в <b>20:00</b> одним общим сообщением.\n\n"
+            "/royxat — ученики, подключённые к этой группе\n"
+            "/til — сменить язык группы (только администраторы)"
         ),
         "grp_admin_only": "🔒 Эта команда только для администраторов группы.",
         "grp_admin_check_failed": "⚠️ Не удалось проверить, что вы администратор. Попробуйте позже.",
-        "grp_add_usage": "✍️ Укажите имя, например: <code>/qosh Али Валиев</code>",
-        "grp_found": "✅ Найдено учеников: <b>{n}</b>. Выберите, кого привязать к группе 👇",
-        "grp_linked": "✅ <b>{name}</b> привязан к группе. Результаты будут приходить сюда каждый день в 20:00.",
-        "grp_already": "ℹ️ <b>{name}</b> уже привязан.",
-        "grp_list_title": "📋 Привязанные ученики ({n}):\n",
-        "grp_list_empty": "📭 Пока никто не привязан.\nДобавить: <code>/qosh Али Валиев</code>",
-        "grp_ask_remove": "🗑 Кого убрать из списка?",
-        "grp_removed": "✅ <b>{name}</b> убран из списка.",
+        "grp_linked": (
+            "✅ Группа подключена для <b>{teacher}</b>.\n"
+            "Учеников выберите на платформе в разделе «Telegram бот». Результаты будут приходить сюда каждый день в 20:00."
+        ),
+        "grp_link_invalid": "⚠️ Ссылка устарела или уже использована. Получите новую на платформе через «Добавить группу».",
+        "grp_link_taken": "⚠️ Эта группа подключена к другому учителю.",
+        "grp_unavailable": "⚠️ Платформа временно не отвечает. Попробуйте позже.",
+        "grp_not_linked": "📭 Эта группа ещё не подключена на платформе.\nНа платформе в разделе «Telegram бот» нажмите «Добавить группу».",
+        "grp_list_title": "📋 <b>{title}</b>: учеников {n}\n",
+        "grp_list_empty": "📭 Ученики не выбраны.\nВыберите их на платформе в разделе «Telegram бот».",
         "grp_lang_set": "🌐 Язык группы: Русский",
         "grp_daily_header": "🌙 <b>Ежедневный отчёт</b> — {date}\n━━━━━━━━━━━━━━━━━━━\n",
         "grp_student_line": (

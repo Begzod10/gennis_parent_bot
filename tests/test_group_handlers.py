@@ -8,14 +8,13 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.methods.base import TelegramMethod
 from aiogram.types import Update
 
-from app import group_store as gs
 from app.handlers import group as grp
 from app.handlers.group import router as group_router
 from app.handlers.start import router as start_router
+from app.tech_api import LinkError
 
 GROUP = -1001111
 ADMIN, MEMBER = 42, 77
-ALI = {"id": 11, "name": "Ali Valiyev"}
 
 
 class Cap(AiohttpSession):
@@ -56,130 +55,131 @@ def message(text, *, user=ADMIN, chat=GROUP, chat_type="supergroup", sender_chat
     return {"message": m}
 
 
-def callback(data, *, user=ADMIN):
-    return {"callback_query": {
-        "id": "cb1", "chat_instance": "ci", "data": data, "from": {"id": user, "is_bot": False, "first_name": "U"},
-        "message": {"message_id": 9, "date": 1700000000, "text": "x", "chat": {"id": GROUP, "type": "supergroup", "title": "7-sinf"}},
-    }}
+def member_update(old, new, chat_type="supergroup"):
+    def member(status):
+        m = {"status": status, "user": {"id": 1, "is_bot": True, "first_name": "B"}}
+        if status == "kicked":
+            m["until_date"] = 0                       # required by Telegram's ChatMemberBanned
+        return m
+    return {"my_chat_member": {
+        "chat": {"id": GROUP, "type": chat_type, "title": "7-sinf"}, "date": 1700000000,
+        "from": {"id": ADMIN, "is_bot": False, "first_name": "U"},
+        "old_chat_member": member(old), "new_chat_member": member(new)}}
 
 
 @pytest.fixture(autouse=True)
 def api(monkeypatch):
-    admins = {ADMIN}
+    state = {"linked": [], "unlinked": [], "chats": [], "admins": {ADMIN}}
+
+    def link_chat(code, chat_id, title):
+        state["linked"].append((code, chat_id, title))
+        if code == "bad":
+            raise LinkError("invalid")
+        if code == "taken":
+            raise LinkError("taken")
+        if code == "down":
+            raise LinkError("unavailable")
+        return {"ok": True, "teacher_name": "Ustoz <A>"}
 
     async def is_admin(chat_id, user_id):
-        return user_id in admins
+        return user_id in state["admins"]
+    monkeypatch.setattr(grp, "link_chat", link_chat)
+    monkeypatch.setattr(grp, "fetch_chats", lambda: state["chats"])
+    monkeypatch.setattr(grp, "unlink_chat", lambda chat_id: state["unlinked"].append(chat_id))
     monkeypatch.setattr(grp, "_is_admin", is_admin)
-    monkeypatch.setattr(grp, "search_students", lambda q: [ALI] if "ali" in q.lower() else [])
-    monkeypatch.setattr(grp, "fetch_stats", lambda sid: {"name": ALI["name"]} if sid == 11 else None)
-    return admins
+    return state
 
 
-def buttons(method):
-    return [b.callback_data for row in method.reply_markup.inline_keyboard for b in row]
+async def test_start_with_a_code_in_a_group_links_it_and_confirms(api):
+    m = await feed(message("/start KOD123"))
+    assert api["linked"] == [("KOD123", GROUP, "7-sinf")]
+    assert "Ustoz &lt;A&gt;" in m.text and "20:00" in m.text            # teacher name is escaped
 
 
-async def test_a_non_admin_cannot_link_anyone():
-    m = await feed(message("/qosh Ali", user=MEMBER))
-    assert "faqat guruh adminlari" in m.text.lower()
-    assert gs.list_links(GROUP) == []
+async def test_start_with_a_code_via_the_bot_mention_works(api):
+    await feed(message("/start@gennis_parent_bot KOD123"))
+    assert api["linked"] == [("KOD123", GROUP, "7-sinf")]
 
 
-async def test_qosh_without_a_name_explains_the_usage():
-    assert "/qosh Ali Valiyev" in (await feed(message("/qosh"))).text
+async def test_a_bad_taken_or_unreachable_code_says_why():
+    assert "eskirgan" in (await feed(message("/start bad"))).text
+    assert "boshqa o'qituvchiga" in (await feed(message("/start taken"))).text
+    assert "vaqtincha" in (await feed(message("/start down"))).text
 
 
-async def test_qosh_offers_the_matching_students_as_buttons():
-    m = await feed(message("/qosh Ali"))
-    assert buttons(m) == ["gadd:11"] and "1" in m.text
+async def test_start_with_a_code_in_a_private_chat_links_nothing(api):
+    await feed(message("/start KOD123", user=ADMIN, chat=ADMIN, chat_type="private"))
+    assert api["linked"] == []
 
 
-async def test_qosh_with_no_match_says_so():
-    assert "topilmadi" in (await feed(message("/qosh Zzz"))).text
+async def test_start_without_a_code_shows_the_intro_without_qosh():
+    for cmd in ("/start", "/help", "/yordam"):
+        m = await feed(message(cmd, user=MEMBER))
+        assert "/qosh" not in m.text and "Telegram bot" in m.text
 
 
-async def test_tapping_a_student_links_it_to_the_group():
-    m = await feed(callback("gadd:11"))
-    assert "bog'landi" in m.text and "Ali Valiyev" in m.text
-    assert [r["student_id"] for r in gs.list_links(GROUP)] == [11]
+async def test_qosh_and_ochir_do_nothing_any_more():
+    for text in ("/qosh Ali", "/ochir", "/qosh@gennis_parent_bot Ali"):
+        assert await feed(message(text)) is None
+    cb = {"callback_query": {"id": "c", "chat_instance": "ci", "data": "gadd:11",
+                             "from": {"id": ADMIN, "is_bot": False, "first_name": "U"},
+                             "message": {"message_id": 9, "date": 1700000000, "text": "x",
+                                         "chat": {"id": GROUP, "type": "supergroup", "title": "7-sinf"}}}}
+    assert await feed(cb) is None
 
 
-async def test_a_non_admin_tap_links_nothing():
-    m = await feed(callback("gadd:11", user=MEMBER))
-    assert m.show_alert is True
-    assert gs.list_links(GROUP) == []
-
-
-async def test_linking_the_same_student_twice_says_already_linked():
-    await feed(callback("gadd:11"))
-    assert "allaqachon" in (await feed(callback("gadd:11"))).text
-    assert len(gs.list_links(GROUP)) == 1
-
-
-async def test_royxat_lists_the_linked_students_for_anyone():
-    gs.link_student(GROUP, "7-sinf", 11, "Ali Valiyev")
+async def test_royxat_shows_the_platform_selection_for_this_chat(api):
+    api["chats"] = [{"chat_id": GROUP, "title": "7-A", "students": [{"id": 1, "name": "Ali Valiyev"}, {"id": 2, "name": "Bobur"}]},
+                    {"chat_id": -999, "title": "Boshqa", "students": [{"id": 3, "name": "Begona"}]}]
     m = await feed(message("/royxat", user=MEMBER))
-    assert "Ali Valiyev" in m.text and "1" in m.text
-    gs.unlink(GROUP, gs.list_links(GROUP)[0]["sub_id"])
-    assert "Hali o'quvchi bog'lanmagan" in (await feed(message("/royxat", user=MEMBER))).text
+    assert "Ali Valiyev" in m.text and "Bobur" in m.text and "Begona" not in m.text and "2" in m.text
 
 
-async def test_ochir_removes_a_student_after_a_tap():
-    gs.link_student(GROUP, "7-sinf", 11, "Ali Valiyev")
-    sub_id = gs.list_links(GROUP)[0]["sub_id"]
-    assert buttons(await feed(message("/ochir"))) == [f"gdel:{sub_id}"]
-    assert "chiqarildi" in (await feed(callback(f"gdel:{sub_id}"))).text
-    assert gs.list_links(GROUP) == []
+async def test_royxat_for_a_chat_without_a_selection_or_link_or_platform(api, monkeypatch):
+    api["chats"] = [{"chat_id": GROUP, "title": "7-A", "students": []}]
+    assert "tanlanmagan" in (await feed(message("/royxat", user=MEMBER))).text
+    api["chats"] = []
+    assert "ulanmagan" in (await feed(message("/royxat", user=MEMBER))).text
+    monkeypatch.setattr(grp, "fetch_chats", lambda: None)
+    assert "vaqtincha" in (await feed(message("/royxat", user=MEMBER))).text
 
 
-async def test_a_non_admin_cannot_remove():
-    gs.link_student(GROUP, "7-sinf", 11, "Ali Valiyev")
-    sub_id = gs.list_links(GROUP)[0]["sub_id"]
-    assert (await feed(callback(f"gdel:{sub_id}", user=MEMBER))).show_alert is True
-    assert len(gs.list_links(GROUP)) == 1
+async def test_removing_the_bot_unlinks_the_chat(api):
+    assert await feed(member_update("member", "kicked")) is None
+    await feed(member_update("member", "left"))
+    assert api["unlinked"] == [GROUP, GROUP]
 
 
-async def test_til_switches_the_group_language_back_and_forth():
+async def test_the_bot_being_added_to_a_group_introduces_itself(api):
+    m = await feed(member_update("left", "member"))
+    assert m.chat_id == GROUP and "Telegram bot" in m.text and api["unlinked"] == []
+
+
+async def test_til_switches_the_group_language_for_admins_only():
+    assert "faqat guruh adminlari" in (await feed(message("/til", user=MEMBER))).text.lower()
     assert "Русский" in (await feed(message("/til"))).text
     assert "O'zbek" in (await feed(message("/til"))).text
 
 
-async def test_a_command_addressed_to_another_bot_is_ignored_but_ours_works():
-    assert await feed(message("/qosh@other_bot Ali")) is None
-    m = await feed(message("/qosh@gennis_parent_bot Ali"))
-    assert buttons(m) == ["gadd:11"]
+async def test_a_command_addressed_to_another_bot_is_ignored_but_ours_works(api):
+    assert await feed(message("/start@other_bot KOD123")) is None
+    assert api["linked"] == []
+    await feed(message("/start@gennis_parent_bot KOD123"))
+    assert len(api["linked"]) == 1
 
 
 async def test_an_anonymous_admin_is_an_admin():
-    m = await feed(message("/qosh Ali", user=1087968824, sender_chat=GROUP))
-    assert buttons(m) == ["gadd:11"]
-
-
-async def test_help_and_start_in_a_group_show_the_commands():
-    for cmd in ("/start", "/help", "/yordam"):
-        assert "/qosh" in (await feed(message(cmd, user=MEMBER))).text
-
-
-async def test_the_bot_being_added_to_a_group_introduces_itself():
-    m = await feed({"my_chat_member": {
-        "chat": {"id": GROUP, "type": "supergroup", "title": "7-sinf"}, "date": 1700000000,
-        "from": {"id": ADMIN, "is_bot": False, "first_name": "U"},
-        "old_chat_member": {"status": "left", "user": {"id": 1, "is_bot": True, "first_name": "B"}},
-        "new_chat_member": {"status": "member", "user": {"id": 1, "is_bot": True, "first_name": "B"}}}})
-    assert m.chat_id == GROUP and "/qosh" in m.text
+    m = await feed(message("/til", user=1087968824, sender_chat=GROUP))
+    assert "Русский" in m.text
 
 
 async def test_private_menu_buttons_do_nothing_in_a_group():
     assert await feed(message("🔍 Farzandimni qidirish", user=MEMBER)) is None
 
 
-async def test_the_private_flow_still_works_and_group_commands_do_not_run_in_private(monkeypatch):
+async def test_the_private_flow_still_works():
     m = await feed(message("/start", user=ADMIN, chat=ADMIN, chat_type="private"))
-    assert m is not None and "/qosh" not in m.text          # the private welcome, not the group intro
-    searched = []
-    monkeypatch.setattr(grp, "search_students", lambda q: searched.append(q) or [ALI])
-    await feed(message("/qosh Ali", user=ADMIN, chat=ADMIN, chat_type="private"))
-    assert searched == []                                   # the group handler never ran
+    assert m is not None and "/royxat" not in m.text
 
 
 def test_is_group_admin_reads_the_chat_member_status(monkeypatch):

@@ -22,6 +22,30 @@ def split_messages(header: str, blocks: list[str], limit: int = _SAFE_LIMIT) -> 
     return messages
 
 
+MAX_COURSE_LINES = 5   # a student enrolled in many courses must not blow up the group message
+
+
+def _courses(lang: str, data: dict) -> str:
+    """Finished / in-progress courses. A course counts as finished when every lesson is completed;
+    courses without lessons are ignored (nothing to finish)."""
+    courses = [c for c in (data.get("courses") or []) if (c.get("lessons_total") or 0) > 0]
+    if not courses:
+        return t(lang, "grp_courses_none")
+    done = [c for c in courses if (c.get("lessons_completed") or 0) >= c["lessons_total"]]
+    going = [c for c in courses if c not in done]
+    going.sort(key=lambda c: (c.get("lessons_completed") or 0) / c["lessons_total"], reverse=True)
+    out = t(lang, "grp_courses_head", done=len(done), n=len(courses))
+    lines = [t(lang, "grp_course_done", title=escape(c.get("title") or "—")) for c in done]
+    for c in going:
+        total, got = c["lessons_total"], min(c.get("lessons_completed") or 0, c["lessons_total"])
+        lines.append(t(lang, "grp_course_prog", title=escape(c.get("title") or "—"),
+                       done=got, total=total, pct=round(100 * got / total)))
+    out += "".join(lines[:MAX_COURSE_LINES])
+    if len(lines) > MAX_COURSE_LINES:
+        out += t(lang, "grp_courses_more", n=len(lines) - MAX_COURSE_LINES)
+    return out
+
+
 def _line(lang: str, data: dict) -> str:
     ex = data.get("weekly_exercises") or {}
     return t(
@@ -31,7 +55,7 @@ def _line(lang: str, data: dict) -> str:
         lessons=data.get("weekly_lessons", 0),
         correct=ex.get("correct", 0), ex_total=ex.get("total", 0),
         wpts=data.get("weekly_points", 0), wrank=data.get("weekly_rank", 0),
-    )
+    ) + _courses(lang, data)
 
 
 def format_group_daily(lang: str, stats: list[Optional[dict]], date_str: str,

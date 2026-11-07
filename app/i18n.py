@@ -30,6 +30,11 @@ TEXTS = {
             "   ⭐ Haftalik: <b>{wpts}</b> ball (#{wrank})\n"
         ),
         "grp_student_missing": "⚠️ <b>{name}</b> — ma'lumot olinmadi\n",
+        "grp_courses_head": "   🎓 Kurslar: <b>{done}/{n}</b> tugatgan\n",
+        "grp_courses_none": "   🎓 Kurslar: yozilmagan\n",
+        "grp_course_done": "   ✅ {title}\n",
+        "grp_course_prog": "   📘 {title} — {done}/{total} dars ({pct}%)\n",
+        "grp_courses_more": "   … yana +{n} ta kurs\n",
         "welcome": (
             "👋 Salom! <b>Gennis Parent Bot</b>ga xush kelibsiz!\n\n"
             "Bu bot orqali farzandingizning o'qish natijalarini\n"
@@ -145,6 +150,11 @@ TEXTS = {
             "   ⭐ За неделю: <b>{wpts}</b> баллов (#{wrank})\n"
         ),
         "grp_student_missing": "⚠️ <b>{name}</b> — данные не получены\n",
+        "grp_courses_head": "   🎓 Курсы: <b>{done}/{n}</b> завершено\n",
+        "grp_courses_none": "   🎓 Курсы: не записан\n",
+        "grp_course_done": "   ✅ {title}\n",
+        "grp_course_prog": "   📘 {title} — {done}/{total} уроков ({pct}%)\n",
+        "grp_courses_more": "   … ещё +{n} курсов\n",
         "welcome": (
             "👋 Привет! Добро пожаловать в <b>Gennis Parent Bot</b>!\n\n"
             "Этот бот будет автоматически отправлять вам\n"

@@ -24,17 +24,16 @@ TEXTS = {
         "grp_list_empty": "📭 Hech qaysi o'quvchi tanlanmagan.\nPlatformada «Telegram bot» bo'limida tanlang.",
         "grp_lang_set": "🌐 Guruh tili: O'zbek",
         "grp_daily_header": "🌙 <b>Kunlik hisobot</b> — {date}\n━━━━━━━━━━━━━━━━━━━\n",
-        "grp_student_line": (
-            "👤 <b>{name}</b>\n"
-            "   🏆 {total} ball (#{rank})  •  📖 {lessons} ta dars  •  ✏️ {correct}/{ex_total} mashq\n"
-            "   ⭐ Haftalik: <b>{wpts}</b> ball (#{wrank})\n"
-        ),
         "grp_student_missing": "⚠️ <b>{name}</b> — ma'lumot olinmadi\n",
-        "grp_courses_head": "   🎓 Kurslar: <b>{done}/{n}</b> tugatgan\n",
-        "grp_courses_none": "   🎓 Kurslar: yozilmagan\n",
-        "grp_course_done": "   ✅ {title}\n",
-        "grp_course_prog": "   📘 {title} — {done}/{total} dars ({pct}%)\n",
-        "grp_courses_more": "   … yana +{n} ta kurs\n",
+        "grp_sec_projects": "\n📁 <b>Bugun loyiha topshirish bo'yicha</b>\n",
+        "grp_sec_exercises": "\n✏️ <b>Bugun mashq ishlash bo'yicha</b>\n",
+        "grp_sec_total": "\n🏆 <b>Umumiy ball bo'yicha</b>\n",
+        "grp_row_proj_graded": "{rank} <b>{name}</b> — {submitted} ta topshirdi, +{points} ball\n",
+        "grp_row_proj_pending": "{rank} <b>{name}</b> — {submitted} ta topshirdi (baholanmagan)\n",
+        "grp_row_proj_graded_old": "{rank} <b>{name}</b> — +{points} ball (baholandi)\n",
+        "grp_row_ex": "{rank} <b>{name}</b> — {correct}/{total} to'g'ri, +{points} ball\n",
+        "grp_row_total": "{rank} <b>{name}</b> — {total} ball\n",
+        "grp_row_courses": "      🎓 {done}/{n} kurs tugatgan\n",
         "welcome": (
             "👋 Salom! <b>Gennis Parent Bot</b>ga xush kelibsiz!\n\n"
             "Bu bot orqali farzandingizning o'qish natijalarini\n"
@@ -144,17 +143,16 @@ TEXTS = {
         "grp_list_empty": "📭 Ученики не выбраны.\nВыберите их на платформе в разделе «Telegram бот».",
         "grp_lang_set": "🌐 Язык группы: Русский",
         "grp_daily_header": "🌙 <b>Ежедневный отчёт</b> — {date}\n━━━━━━━━━━━━━━━━━━━\n",
-        "grp_student_line": (
-            "👤 <b>{name}</b>\n"
-            "   🏆 {total} баллов (#{rank})  •  📖 {lessons} уроков  •  ✏️ {correct}/{ex_total} упражнений\n"
-            "   ⭐ За неделю: <b>{wpts}</b> баллов (#{wrank})\n"
-        ),
         "grp_student_missing": "⚠️ <b>{name}</b> — данные не получены\n",
-        "grp_courses_head": "   🎓 Курсы: <b>{done}/{n}</b> завершено\n",
-        "grp_courses_none": "   🎓 Курсы: не записан\n",
-        "grp_course_done": "   ✅ {title}\n",
-        "grp_course_prog": "   📘 {title} — {done}/{total} уроков ({pct}%)\n",
-        "grp_courses_more": "   … ещё +{n} курсов\n",
+        "grp_sec_projects": "\n📁 <b>Проекты за сегодня</b>\n",
+        "grp_sec_exercises": "\n✏️ <b>Упражнения за сегодня</b>\n",
+        "grp_sec_total": "\n🏆 <b>Общий рейтинг по баллам</b>\n",
+        "grp_row_proj_graded": "{rank} <b>{name}</b> — сдано проектов: {submitted}, +{points} баллов\n",
+        "grp_row_proj_pending": "{rank} <b>{name}</b> — сдано проектов: {submitted} (не оценено)\n",
+        "grp_row_proj_graded_old": "{rank} <b>{name}</b> — +{points} баллов (оценено)\n",
+        "grp_row_ex": "{rank} <b>{name}</b> — {correct}/{total} верно, +{points} баллов\n",
+        "grp_row_total": "{rank} <b>{name}</b> — {total} баллов\n",
+        "grp_row_courses": "      🎓 завершено курсов: {done}/{n}\n",
         "welcome": (
             "👋 Привет! Добро пожаловать в <b>Gennis Parent Bot</b>!\n\n"
             "Этот бот будет автоматически отправлять вам\n"

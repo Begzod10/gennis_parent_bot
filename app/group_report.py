@@ -1,4 +1,5 @@
-"""One combined daily message for a Telegram group: every linked student in a compact block."""
+"""One combined daily message for a Telegram group, in three ranked sections: today's projects, today's
+exercises, and the overall points ranking. Students with nothing to show in a section are left out of it."""
 from html import escape
 from typing import Optional
 
@@ -6,6 +7,7 @@ from app.i18n import t
 
 TELEGRAM_LIMIT = 4096
 _SAFE_LIMIT = 3900   # headroom for the HTML tags Telegram counts differently
+_MEDALS = {1: "🥇", 2: "🥈", 3: "🥉"}
 
 
 def split_messages(header: str, blocks: list[str], limit: int = _SAFE_LIMIT) -> list[str]:
@@ -22,48 +24,75 @@ def split_messages(header: str, blocks: list[str], limit: int = _SAFE_LIMIT) -> 
     return messages
 
 
-MAX_COURSE_LINES = 5   # a student enrolled in many courses must not blow up the group message
+def _rank(n: int) -> str:
+    return _MEDALS.get(n, f"{n}.")
 
 
-def _courses(lang: str, data: dict) -> str:
-    """Finished / in-progress courses. A course counts as finished when every lesson is completed;
-    courses without lessons are ignored (nothing to finish)."""
-    courses = [c for c in (data.get("courses") or []) if (c.get("lessons_total") or 0) > 0]
-    if not courses:
-        return t(lang, "grp_courses_none")
-    done = [c for c in courses if (c.get("lessons_completed") or 0) >= c["lessons_total"]]
-    going = [c for c in courses if c not in done]
-    going.sort(key=lambda c: (c.get("lessons_completed") or 0) / c["lessons_total"], reverse=True)
-    out = t(lang, "grp_courses_head", done=len(done), n=len(courses))
-    lines = [t(lang, "grp_course_done", title=escape(c.get("title") or "—")) for c in done]
-    for c in going:
-        total, got = c["lessons_total"], min(c.get("lessons_completed") or 0, c["lessons_total"])
-        lines.append(t(lang, "grp_course_prog", title=escape(c.get("title") or "—"),
-                       done=got, total=total, pct=round(100 * got / total)))
-    out += "".join(lines[:MAX_COURSE_LINES])
-    if len(lines) > MAX_COURSE_LINES:
-        out += t(lang, "grp_courses_more", n=len(lines) - MAX_COURSE_LINES)
-    return out
+def _num(d: dict, key: str, sub: str) -> int:
+    return int(((d.get(key) or {}).get(sub)) or 0)
 
 
-def _line(lang: str, data: dict) -> str:
-    ex = data.get("weekly_exercises") or {}
-    return t(
-        lang, "grp_student_line",
-        name=escape(data.get("name") or "—"),
-        total=data.get("total_points", 0), rank=data.get("global_rank", 0),
-        lessons=data.get("weekly_lessons", 0),
-        correct=ex.get("correct", 0), ex_total=ex.get("total", 0),
-        wpts=data.get("weekly_points", 0), wrank=data.get("weekly_rank", 0),
-    ) + _courses(lang, data)
+def _name(d: dict) -> str:
+    return escape(d.get("name") or "—")
+
+
+def _finished_courses(d: dict) -> tuple[int, int]:
+    """(finished, counted): a course is finished when every lesson is done; courses without lessons are ignored."""
+    courses = [c for c in (d.get("courses") or []) if (c.get("lessons_total") or 0) > 0]
+    done = sum(1 for c in courses if (c.get("lessons_completed") or 0) >= c["lessons_total"])
+    return done, len(courses)
+
+
+def _section(lang: str, heading: str, rows: list[str]) -> list[str]:
+    """Rows as blocks, the heading glued to the first row so a heading is never stranded at a message end."""
+    if not rows:
+        return []
+    return [heading + rows[0]] + rows[1:]
+
+
+def _by_name(d: dict) -> str:
+    return (d.get("name") or "").lower()
+
+
+def _projects(lang: str, stats: list[dict]) -> list[str]:
+    active = [d for d in stats if _num(d, "daily_projects", "submitted") or _num(d, "daily_projects", "points")]
+    active.sort(key=lambda d: (-_num(d, "daily_projects", "points"), -_num(d, "daily_projects", "submitted"), _by_name(d)))
+    rows = []
+    for i, d in enumerate(active, 1):
+        sub, pts = _num(d, "daily_projects", "submitted"), _num(d, "daily_projects", "points")
+        key = "grp_row_proj_graded" if sub and pts else "grp_row_proj_pending" if sub else "grp_row_proj_graded_old"
+        rows.append(t(lang, key, rank=_rank(i), name=_name(d), submitted=sub, points=pts))
+    return _section(lang, t(lang, "grp_sec_projects"), rows)
+
+
+def _exercises(lang: str, stats: list[dict]) -> list[str]:
+    active = [d for d in stats if _num(d, "daily_exercises", "total")]
+    active.sort(key=lambda d: (-_num(d, "daily_exercises", "points"), -_num(d, "daily_exercises", "correct"), _by_name(d)))
+    rows = [t(lang, "grp_row_ex", rank=_rank(i), name=_name(d), correct=_num(d, "daily_exercises", "correct"),
+              total=_num(d, "daily_exercises", "total"), points=_num(d, "daily_exercises", "points"))
+            for i, d in enumerate(active, 1)]
+    return _section(lang, t(lang, "grp_sec_exercises"), rows)
+
+
+def _total(lang: str, stats: list[dict]) -> list[str]:
+    ranked = sorted(stats, key=lambda d: (-(d.get("total_points") or 0), _by_name(d)))
+    rows = []
+    for i, d in enumerate(ranked, 1):
+        row = t(lang, "grp_row_total", rank=_rank(i), name=_name(d), total=d.get("total_points") or 0)
+        done, n = _finished_courses(d)
+        if n:
+            row += t(lang, "grp_row_courses", done=done, n=n)
+        rows.append(row)
+    return _section(lang, t(lang, "grp_sec_total"), rows)
 
 
 def format_group_daily(lang: str, stats: list[Optional[dict]], date_str: str,
                        missing_names: Optional[list[str]] = None) -> list[str]:
-    """The group's daily report as one message (several only if the class is too big for Telegram's limit).
+    """The group's daily report (one message; several only if the class is too big for Telegram's limit).
 
     `stats` are student-stats payloads (None entries are skipped); `missing_names` are students whose stats
     could not be fetched, listed so nobody silently disappears from the report."""
-    blocks = [_line(lang, s) for s in stats if s]
+    ok = [s for s in stats if s]
+    blocks = _projects(lang, ok) + _exercises(lang, ok) + _total(lang, ok)
     blocks += [t(lang, "grp_student_missing", name=escape(n)) for n in (missing_names or [])]
     return split_messages(t(lang, "grp_daily_header", date=date_str), blocks)

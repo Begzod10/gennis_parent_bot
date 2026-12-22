@@ -10,7 +10,7 @@ from app.i18n import t
 from app.models import ParentSubscription, UserSettings
 from app.handlers.start import format_stats, format_weekly_report, format_weekly_rankings
 from app import tech_api
-from app.group_report import format_group_daily
+from app.group_report import format_group_daily, format_group_weekly
 
 
 def _tech_api_root() -> str:
@@ -135,23 +135,21 @@ def send_daily_reports(self):
         logger.error("Daily games rollup failed: %s", exc)
 
 
-def _send_group_daily_reports(bot, chats: list[dict]) -> None:
-    """One combined message per Telegram group about the students its teacher selected on the platform (split
-    only if Telegram's size limit forces it). A chat with no selected students gets nothing. A student whose
-    stats could not be fetched is still named, so nobody silently vanishes."""
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
-
-    if not chats:
-        return
+def _group_langs(chats: list[dict]) -> dict:
     with CelerySession() as db:
-        lang_map = {
+        return {
             u.telegram_id: u.lang
             for u in db.query(UserSettings).filter(
                 UserSettings.telegram_id.in_([c["chat_id"] for c in chats])).all()
         }
-    date_str = datetime.now(ZoneInfo("Asia/Tashkent")).strftime("%d.%m.%Y")
 
+
+def _send_to_groups(bot, chats: list[dict], render, kind: str) -> None:
+    """For each chat with selected students: fetch their stats, render (lang, stats, missing) -> messages, send.
+    A student whose stats could not be fetched is still named, so nobody silently vanishes."""
+    if not chats:
+        return
+    lang_map = _group_langs(chats)
     for chat in chats:
         if not chat["students"]:
             continue
@@ -163,13 +161,49 @@ def _send_group_daily_reports(bot, chats: list[dict]) -> None:
             else:
                 missing.append(student["name"])
         lang = lang_map.get(chat["chat_id"], "uz")
-        for text in format_group_daily(lang, stats, date_str, missing):
+        for text in render(lang, stats, missing):
             try:
                 bot.send_message(chat["chat_id"], text, parse_mode="HTML")
-                logger.info("Sent group daily report to chat_id=%s (%d students)", chat["chat_id"], len(chat["students"]))
+                logger.info("Sent group %s report to chat_id=%s (%d students)", kind, chat["chat_id"], len(chat["students"]))
             except Exception as e:
-                logger.error("Failed to send group daily report to %s: %s", chat["chat_id"], type(e).__name__)
+                logger.error("Failed to send group %s report to %s: %s", kind, chat["chat_id"], type(e).__name__)
             time.sleep(0.05)
+
+
+def _send_group_daily_reports(bot, chats: list[dict]) -> None:
+    """One combined message per Telegram group about the students its teacher selected on the platform (split
+    only if Telegram's size limit forces it). A chat with no selected students gets nothing."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    date_str = datetime.now(ZoneInfo("Asia/Tashkent")).strftime("%d.%m.%Y")
+    _send_to_groups(bot, chats, lambda lang, stats, missing: format_group_daily(lang, stats, date_str, missing), "daily")
+
+
+def _week_label(sunday) -> str:
+    """'14–20.12.2026' for the Monday..Sunday week ending on `sunday`; the month is repeated when it changes."""
+    from datetime import timedelta
+
+    monday = sunday - timedelta(days=6)
+    if (monday.month, monday.year) == (sunday.month, sunday.year):
+        return f"{monday:%d}–{sunday:%d.%m.%Y}"
+    return f"{monday:%d.%m}–{sunday:%d.%m.%Y}"
+
+
+@celery.task(name="app.tasks.send_weekly_group_reports", bind=True, max_retries=0)
+def send_weekly_group_reports(self):
+    """Sunday 20:00: each platform-linked group gets one report on this week (top 3, most improved, a line per
+    student, who did nothing). An unreachable platform means no report rather than an empty one."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    chats = tech_api.fetch_chats()
+    if chats is None:
+        logger.error("Group weekly reports skipped: platform did not answer")
+        return
+    bot = telebot.TeleBot(BOT_TOKEN)
+    label = _week_label(datetime.now(ZoneInfo("Asia/Tashkent")).date())
+    _send_to_groups(bot, chats, lambda lang, stats, missing: format_group_weekly(lang, stats, label, missing), "weekly")
 
 
 def _append_todays_game_sessions(bot, subs_snapshot: list[dict]) -> None:

@@ -14,6 +14,10 @@ celery.conf.beat_schedule = {
         "task": "app.tasks.send_weekly_reports",
         "schedule": crontab(hour=20, minute=0, day_of_week=0),  # Sunday 20:00 Tashkent
     },
+    "send-weekly-group-reports": {
+        "task": "app.tasks.send_weekly_group_reports",
+        "schedule": crontab(hour=20, minute=5, day_of_week=0),  # Sunday 20:05, after the daily group report
+    },
 }
 
 from app import tasks  # noqa: E402, F401

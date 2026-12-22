@@ -13,3 +13,6 @@ CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", "redis://localhost:63
 # /internal/game-session-complete on this bot and when this bot's celery
 # tasks pull summary data back from tech_platform's *-public endpoints.
 INTERNAL_SECRET = os.getenv("INTERNAL_SECRET", "")
+
+# Username of this bot (without @); group commands like /qosh@<username> addressed to other bots are ignored.
+BOT_USERNAME = os.getenv("BOT_USERNAME", "gennis_parent_bot")

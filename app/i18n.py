@@ -1,5 +1,39 @@
 TEXTS = {
     "uz": {
+        # ── group chats ──
+        "grp_intro": (
+            "👋 Salom! Men <b>Gennis Parent Bot</b>man.\n\n"
+            "Bu guruhni platformadagi o'qituvchi ulaydi: platformada <b>«Telegram bot»</b> bo'limida "
+            "«Guruh qo'shish» ni bosing va havola orqali meni shu guruhga qo'shing. Qaysi o'quvchilarning "
+            "natijasi yuborilishini ham o'sha yerda tanlaysiz. Natijalar har kuni soat <b>20:00</b> da "
+            "bitta umumiy xabar bo'lib keladi.\n\n"
+            "/royxat — bu guruhga ulangan o'quvchilar\n"
+            "/til — guruh tilini o'zgartirish (faqat adminlar)"
+        ),
+        "grp_admin_only": "🔒 Bu buyruq faqat guruh adminlari uchun.",
+        "grp_admin_check_failed": "⚠️ Admin ekanligingizni tekshirib bo'lmadi. Keyinroq urinib ko'ring.",
+        "grp_linked": (
+            "✅ Guruh <b>{teacher}</b> uchun ulandi.\n"
+            "O'quvchilarni platformada «Telegram bot» bo'limida tanlang. Natijalar har kuni 20:00 da shu yerga keladi."
+        ),
+        "grp_link_invalid": "⚠️ Havola eskirgan yoki allaqachon ishlatilgan. Platformada «Guruh qo'shish» orqali yangisini oling.",
+        "grp_link_taken": "⚠️ Bu guruh boshqa o'qituvchiga ulangan.",
+        "grp_unavailable": "⚠️ Platforma vaqtincha javob bermayapti. Keyinroq urinib ko'ring.",
+        "grp_not_linked": "📭 Bu guruh hali platformadan ulanmagan.\nPlatformada «Telegram bot» bo'limida «Guruh qo'shish» ni bosing.",
+        "grp_list_title": "📋 <b>{title}</b>: {n} ta o'quvchi\n",
+        "grp_list_empty": "📭 Hech qaysi o'quvchi tanlanmagan.\nPlatformada «Telegram bot» bo'limida tanlang.",
+        "grp_lang_set": "🌐 Guruh tili: O'zbek",
+        "grp_daily_header": "🌙 <b>Kunlik hisobot</b> — {date}\n━━━━━━━━━━━━━━━━━━━\n",
+        "grp_student_missing": "⚠️ <b>{name}</b> — ma'lumot olinmadi\n",
+        "grp_sec_projects": "\n📁 <b>Bugun loyiha topshirish bo'yicha</b>\n",
+        "grp_sec_exercises": "\n✏️ <b>Bugun mashq ishlash bo'yicha</b>\n",
+        "grp_sec_total": "\n🏆 <b>Umumiy ball bo'yicha</b>\n",
+        "grp_row_proj_graded": "{rank} <b>{name}</b> — {submitted} ta topshirdi, +{points} ball\n",
+        "grp_row_proj_pending": "{rank} <b>{name}</b> — {submitted} ta topshirdi (baholanmagan)\n",
+        "grp_row_proj_graded_old": "{rank} <b>{name}</b> — +{points} ball (baholandi)\n",
+        "grp_row_ex": "{rank} <b>{name}</b> — {correct}/{total} to'g'ri, +{points} ball\n",
+        "grp_row_total": "{rank} <b>{name}</b> — {total} ball\n",
+        "grp_row_courses": "      🎓 {done}/{n} kurs tugatgan\n",
         "welcome": (
             "👋 Salom! <b>Gennis Parent Bot</b>ga xush kelibsiz!\n\n"
             "Bu bot orqali farzandingizning o'qish natijalarini\n"
@@ -86,6 +120,39 @@ TEXTS = {
         "gs_daily_session_line": "  • <i>{title}</i> — #{rank}/{total}, {pts} ball\n",
     },
     "ru": {
+        # ── group chats ──
+        "grp_intro": (
+            "👋 Привет! Я <b>Gennis Parent Bot</b>.\n\n"
+            "Группу подключает учитель на платформе: в разделе <b>«Telegram бот»</b> нажмите "
+            "«Добавить группу» и добавьте меня в эту группу по ссылке. Какие ученики попадут в отчёт, "
+            "учитель выбирает там же. Результаты приходят каждый день в <b>20:00</b> одним общим сообщением.\n\n"
+            "/royxat — ученики, подключённые к этой группе\n"
+            "/til — сменить язык группы (только администраторы)"
+        ),
+        "grp_admin_only": "🔒 Эта команда только для администраторов группы.",
+        "grp_admin_check_failed": "⚠️ Не удалось проверить, что вы администратор. Попробуйте позже.",
+        "grp_linked": (
+            "✅ Группа подключена для <b>{teacher}</b>.\n"
+            "Учеников выберите на платформе в разделе «Telegram бот». Результаты будут приходить сюда каждый день в 20:00."
+        ),
+        "grp_link_invalid": "⚠️ Ссылка устарела или уже использована. Получите новую на платформе через «Добавить группу».",
+        "grp_link_taken": "⚠️ Эта группа подключена к другому учителю.",
+        "grp_unavailable": "⚠️ Платформа временно не отвечает. Попробуйте позже.",
+        "grp_not_linked": "📭 Эта группа ещё не подключена на платформе.\nНа платформе в разделе «Telegram бот» нажмите «Добавить группу».",
+        "grp_list_title": "📋 <b>{title}</b>: учеников {n}\n",
+        "grp_list_empty": "📭 Ученики не выбраны.\nВыберите их на платформе в разделе «Telegram бот».",
+        "grp_lang_set": "🌐 Язык группы: Русский",
+        "grp_daily_header": "🌙 <b>Ежедневный отчёт</b> — {date}\n━━━━━━━━━━━━━━━━━━━\n",
+        "grp_student_missing": "⚠️ <b>{name}</b> — данные не получены\n",
+        "grp_sec_projects": "\n📁 <b>Проекты за сегодня</b>\n",
+        "grp_sec_exercises": "\n✏️ <b>Упражнения за сегодня</b>\n",
+        "grp_sec_total": "\n🏆 <b>Общий рейтинг по баллам</b>\n",
+        "grp_row_proj_graded": "{rank} <b>{name}</b> — сдано проектов: {submitted}, +{points} баллов\n",
+        "grp_row_proj_pending": "{rank} <b>{name}</b> — сдано проектов: {submitted} (не оценено)\n",
+        "grp_row_proj_graded_old": "{rank} <b>{name}</b> — +{points} баллов (оценено)\n",
+        "grp_row_ex": "{rank} <b>{name}</b> — {correct}/{total} верно, +{points} баллов\n",
+        "grp_row_total": "{rank} <b>{name}</b> — {total} баллов\n",
+        "grp_row_courses": "      🎓 завершено курсов: {done}/{n}\n",
         "welcome": (
             "👋 Привет! Добро пожаловать в <b>Gennis Parent Bot</b>!\n\n"
             "Этот бот будет автоматически отправлять вам\n"
